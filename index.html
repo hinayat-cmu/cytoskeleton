@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cytoskeleton Flashcards</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f7fb;
+      margin: 0;
+      padding: 24px;
+      color: #1f2937;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .sub {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #4b5563;
+    }
+
+    .controls, .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    button, select {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button.secondary {
+      background: #6b7280;
+    }
+
+    button.secondary:hover {
+      background: #4b5563;
+    }
+
+    button.good {
+      background: #059669;
+    }
+
+    button.good:hover {
+      background: #047857;
+    }
+
+    button.warn {
+      background: #d97706;
+    }
+
+    button.warn:hover {
+      background: #b45309;
+    }
+
+    select {
+      background: white;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+
+    .card-wrap {
+      perspective: 1000px;
+      margin: 20px auto;
+      width: 100%;
+      max-width: 760px;
+      height: 340px;
+    }
+
+    .card {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transition: transform 0.6s;
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+      padding: 28px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    .front {
+      background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    }
+
+    .back {
+      background: linear-gradient(135deg, #ecfdf5, #f0fdf4);
+      transform: rotateY(180deg);
+    }
+
+    .topic {
+      display: inline-block;
+      margin-bottom: 14px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.4px;
+      background: rgba(255,255,255,0.8);
+      color: #374151;
+    }
+
+    .prompt {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .answer {
+      font-size: 1.12rem;
+      line-height: 1.6;
+      max-width: 90%;
+    }
+
+    .hint {
+      margin-top: 14px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .stats {
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .footer-note {
+      text-align: center;
+      margin-top: 18px;
+      color: #6b7280;
+      font-size: 13px;
+    }
+
+    .mastered {
+      outline: 4px solid #10b981;
+    }
+
+    @media (max-width: 640px) {
+      .card-wrap {
+        height: 390px;
+      }
+
+      .prompt {
+        font-size: 1.18rem;
+      }
+
+      .answer {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Interactive Cytoskeleton Flashcards</h1>
+    <div class="sub">Intermediate Filaments • Microtubules • Motor Proteins</div>
+
+    <div class="controls">
+      <select id="topicFilter">
+        <option value="All">All Topics</option>
+        <option value="Intermediate Filaments">Intermediate Filaments</option>
+        <option value="Microtubules">Microtubules</option>
+        <option value="Motor Proteins">Motor Proteins</option>
+      </select>
+
+      <button id="shuffleBtn" class="secondary">Shuffle</button>
+      <button id="prevBtn" class="secondary">Previous</button>
+      <button id="flipBtn">Flip Card</button>
+      <button id="nextBtn" class="secondary">Next</button>
+      <button id="masterBtn" class="good">Mark Mastered</button>
+      <button id="resetMasteredBtn" class="warn">Reset Mastered</button>
+    </div>
+
+    <div class="stats">
+      <span id="cardCounter">Card 1 of 1</span>
+      <span id="masteredCounter">Mastered: 0</span>
+    </div>
+
+    <div class="card-wrap">
+      <div id="flashcard" class="card">
+        <div class="face front">
+          <div id="frontTopic" class="topic"></div>
+          <div id="frontText" class="prompt"></div>
+          <div class="hint">Click card or press “Flip Card”</div>
+        </div>
+        <div class="face back">
+          <div id="backTopic" class="topic"></div>
+          <div id="backText" class="answer"></div>
+          <div class="hint">Click again to return to question</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Designed to avoid repetition and emphasize distinct, high-yield concepts.
+    </div>
+  </div>
+
+  <script>
+    const flashcards = [
+      // INTERMEDIATE FILAMENTS
+      {
+        topic: "Intermediate Filaments",
+        question: "What are the key general features of intermediate filaments?",
+        answer: "They are about 10 nm in diameter, can be cytoplasmic or nuclear, have no polarity, do not bind nucleotides, have no known motor proteins, and provide high tensile strength."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "Why are intermediate filaments called 'intermediate'?",
+        answer: "They are intermediate in diameter compared with actin filaments and microtubules, at about 10 nm."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "Do intermediate filaments have polarity?",
+        answer: "No. Mature intermediate filaments are non-polar because their assembly unit is a symmetrical tetramer formed from antiparallel dimers."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What are the three main domains shared by intermediate filament proteins?",
+        answer: "A variable N-terminal head domain, a central alpha-helical rod domain, and a variable C-terminal tail domain."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What drives intermediate filament dimer formation?",
+        answer: "Hydrophobic repeat sequences in the central rod domain drive coiled-coil dimer formation through hydrophobic interactions."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the true assembly unit of intermediate filaments?",
+        answer: "The tetramer, not the monomer. Two dimers associate in an antiparallel manner to form a symmetrical, non-polar tetramer."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "How does intermediate filament assembly differ from actin filament or microtubule assembly?",
+        answer: "Intermediate filaments assemble from tetramers and do not require nucleotide binding or hydrolysis, unlike actin and microtubules."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the mechanical role of intermediate filaments in cells?",
+        answer: "They provide the greatest tensile strength among cytoskeletal systems and help cells resist stretching and mechanical stress."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "Why are intermediate filaments compared to steel cables?",
+        answer: "Because they can deform and absorb stress without breaking easily, giving cells toughness and resistance to tension."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "Are intermediate filaments static structures?",
+        answer: "They are relatively stable, but not frozen. Their subunits exchange slowly with a soluble pool through intercalary subunit exchange."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is intercalary subunit exchange in intermediate filaments?",
+        answer: "A tetramer is released from within the filament and replaced by a new one, allowing renewal without complete filament disassembly."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "How is intermediate filament organization regulated?",
+        answer: "Mainly by phosphorylation and dephosphorylation, which affect filament assembly and disassembly."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "How is the nuclear lamina disassembled during mitosis?",
+        answer: "Phosphorylation of lamins destabilizes lamin-lamin interactions, causing the nuclear lamina meshwork to disassemble."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "How does the nuclear lamina reform after mitosis?",
+        answer: "Dephosphorylation allows lamin dimers to reassemble into tetramers and then into intermediate filament networks around chromatin."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What are IFAPs?",
+        answer: "Intermediate Filament Associated Proteins. They cross-link intermediate filaments to each other or attach them to other cellular structures."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What does plectin do?",
+        answer: "Plectin cross-links intermediate filaments with microtubules and helps organize the cytoskeletal network."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the role of keratins in epithelial cells?",
+        answer: "Keratins strengthen epithelial tissues and reinforce cell-cell and cell-matrix adhesions."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the role of desmin?",
+        answer: "Desmin helps organize sarcomere architecture in muscle and links this structure to the nucleus and plasma membrane."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the role of neurofilaments?",
+        answer: "They provide structural support for axons and help regulate axon diameter."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What is the role of lamins?",
+        answer: "Lamins form the nuclear lamina, which supports the nuclear envelope, helps position nuclear pore complexes, and contributes to nuclear organization."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "Why do mutations in intermediate filament genes cause disease?",
+        answer: "Because intermediate filaments are major structural support systems, mutations weaken tissues and can disrupt cell integrity and nuclear structure."
+      },
+      {
+        topic: "Intermediate Filaments",
+        question: "What disease is associated with lamin A mutation in the lecture?",
+        answer: "Progeria, a premature aging disorder."
+      },
+
+      // MICROTUBULES
+      {
+        topic: "Microtubules",
+        question: "What is the assembly unit of microtubules?",
+        answer: "The alpha-beta tubulin heterodimer."
+      },
+      {
+        topic: "Microtubules",
+        question: "Are microtubules polar?",
+        answer: "Yes. The tubulin dimer is polar, so the microtubule has a minus end and a plus end."
+      },
+      {
+        topic: "Microtubules",
+        question: "Which tubulin subunit hydrolyzes GTP in the microtubule?",
+        answer: "Beta-tubulin hydrolyzes GTP. Alpha-tubulin remains GTP-bound in the heterodimer."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is the basic structure of a microtubule?",
+        answer: "A hollow tube made of 13 protofilaments arranged side by side."
+      },
+      {
+        topic: "Microtubules",
+        question: "Which end of a microtubule usually grows faster?",
+        answer: "The plus end."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is the main microtubule organizing center in many animal cells?",
+        answer: "The centrosome, also called the MTOC."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is the function of the gamma-tubulin ring complex (gamma-TuRC)?",
+        answer: "It nucleates microtubules and caps the minus end, promoting growth mainly at the plus end."
+      },
+      {
+        topic: "Microtubules",
+        question: "What are the three main phases of microtubule assembly in vitro?",
+        answer: "Nucleation, elongation, and steady state."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is treadmilling in microtubules?",
+        answer: "It is the condition in which subunits add at the plus end while subunits are lost at the minus end."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is dynamic instability?",
+        answer: "A microtubule behavior in which individual microtubules alternate between growth and shrinkage through catastrophe and rescue."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is catastrophe in microtubules?",
+        answer: "The transition from growth to rapid depolymerization, usually after loss of the GTP cap."
+      },
+      {
+        topic: "Microtubules",
+        question: "What is rescue in microtubules?",
+        answer: "The transition from shrinking back to growth, often when a stabilizing GTP-containing region is regained."
+      },
+      {
+        topic: "Microtubules",
+        question: "Why is the GTP cap important?",
+        answer: "It stabilizes the growing microtubule end and counteracts the tendency of GDP-tubulin to curve and promote disassembly."
+      },
+      {
+        topic: "Microtubules",
+        question: "Why does GDP-tubulin favor microtubule disassembly?",
+        answer: "After GTP hydrolysis, beta-tubulin changes conformation, creating strain that weakens lateral interactions and bends protofilaments outward."
+      },
+      {
+        topic: "Microtubules",
+        question: "What does Taxol do to microtubules?",
+        answer: "Taxol stabilizes microtubules and prevents their disassembly."
+      },
+      {
+        topic: "Microtubules",
+        question: "Why can Taxol kill dividing cells?",
+        answer: "Because cell division requires dynamic microtubules, and excessive stabilization prevents proper spindle function and mitosis."
+      },
+      {
+        topic: "Microtubules",
+        question: "What do tau family MAPs do?",
+        answer: "They stabilize microtubules and help organize spacing, especially in axon-like projections."
+      },
+      {
+        topic: "Microtubules",
+        question: "What effect does phosphorylation of tau have?",
+        answer: "It inhibits tau binding to microtubules, which destabilizes them."
+      },
+      {
+        topic: "Microtubules",
+        question: "What does XMAP215 do?",
+        answer: "It promotes microtubule assembly at the plus end."
+      },
+      {
+        topic: "Microtubules",
+        question: "How does kinesin-13 differ from conventional transport kinesins?",
+        answer: "Kinesin-13 promotes microtubule disassembly rather than functioning mainly as a transport motor."
+      },
+      {
+        topic: "Microtubules",
+        question: "What does stathmin do?",
+        answer: "It binds tubulin dimers, reduces the pool available for polymerization, and promotes microtubule depolymerization."
+      },
+
+      // MOTOR PROTEINS
+      {
+        topic: "Motor Proteins",
+        question: "What do cytoskeletal motor proteins do?",
+        answer: "They convert chemical energy from ATP hydrolysis into mechanical force to move cargo, change cell shape, or generate movement."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What are the three major classes of cytoskeletal motor proteins in the lecture?",
+        answer: "Myosins, kinesins, and dyneins."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "Which track does myosin use?",
+        answer: "Actin filaments."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "Which track do kinesin and dynein use?",
+        answer: "Microtubules."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "In general, what direction do most myosins move?",
+        answer: "Toward the plus end of actin filaments."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What direction does kinesin-1 move?",
+        answer: "Toward the plus end of microtubules, away from the MTOC."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What direction does dynein move?",
+        answer: "Toward the minus end of microtubules, toward the MTOC."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What are the common structural regions of motor proteins?",
+        answer: "A head domain, a neck or lever region, and a tail; many also have a cargo-binding region."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What does the myosin head bind?",
+        answer: "Actin and ATP."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What does the kinesin head bind?",
+        answer: "Microtubules, ATP, and the linker region."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What is special about myosin II structure?",
+        answer: "It forms homodimers, lacks a cargo-binding domain, and assembles into thick filaments in muscle."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "Is myosin II processive?",
+        answer: "No. Myosin II is not processive because it does not maintain continuous contact with actin while walking."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What does 'processive motor' mean?",
+        answer: "A motor that can take many steps along its track without detaching."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "Why is kinesin-1 considered processive?",
+        answer: "Because its two heads move in a coordinated way so that at least one head remains bound to the microtubule at all times."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What is the basic idea of the myosin II cycle?",
+        answer: "Myosin binds actin, releases Pi to generate a power stroke, releases actin after ATP binds, and uses ATP hydrolysis to reset the head."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What triggers the power stroke in myosin II?",
+        answer: "Release of inorganic phosphate (Pi)."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What causes myosin to detach from actin?",
+        answer: "ATP binding lowers myosin’s affinity for actin and causes release."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What does ATP hydrolysis do in the myosin cycle?",
+        answer: "It cocks the myosin head into an energized conformation."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What role does Ca2+ play in muscle contraction?",
+        answer: "Ca2+ exposes myosin-binding sites on actin that are otherwise blocked by tropomyosin."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What is the sliding filament model?",
+        answer: "Muscle contraction occurs because myosin pulls actin filaments past thick filaments, shortening the sarcomere."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "How does actomyosin contribute to cell migration?",
+        answer: "Contractile bundles at the rear of the cell generate pulling force that helps focal adhesions disassemble during de-adhesion."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "How does kinesin-1 move along microtubules?",
+        answer: "In a hand-over-hand, coordinated stepping mechanism driven by ATP-dependent changes in head affinity and neck linker conformation."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What happens when ATP binds kinesin?",
+        answer: "ATP binding increases affinity for the linker and microtubule, helping produce the forward power stroke."
+      },
+      {
+        topic: "Motor Proteins",
+        question: "What is a key mechanistic difference between kinesin and myosin from the lecture?",
+        answer: "Kinesin is processive and keeps one head attached to the microtubule, whereas myosin II is non-processive."
+      }
+    ];
+
+    let currentDeck = [...flashcards];
+    let currentIndex = 0;
+    let flipped = false;
+    let mastered = new Set();
+
+    const flashcardEl = document.getElementById("flashcard");
+    const frontTopicEl = document.getElementById("frontTopic");
+    const frontTextEl = document.getElementById("frontText");
+    const backTopicEl = document.getElementById("backTopic");
+    const backTextEl = document.getElementById("backText");
+    const cardCounterEl = document.getElementById("cardCounter");
+    const masteredCounterEl = document.getElementById("masteredCounter");
+    const topicFilterEl = document.getElementById("topicFilter");
+
+    function renderCard() {
+      if (currentDeck.length === 0) {
+        frontTopicEl.textContent = "No Cards";
+        frontTextEl.textContent = "No flashcards match this filter.";
+        backTopicEl.textContent = "No Cards";
+        backTextEl.textContent = "Choose another topic.";
+        cardCounterEl.textContent = "Card 0 of 0";
+        flashcardEl.classList.remove("mastered");
+        return;
+      }
+
+      const card = currentDeck[currentIndex];
+      frontTopicEl.textContent = card.topic;
+      frontTextEl.textContent = card.question;
+      backTopicEl.textContent = card.topic;
+      backTextEl.textContent = card.answer;
+      cardCounterEl.textContent = `Card ${currentIndex + 1} of ${currentDeck.length}`;
+      masteredCounterEl.textContent = `Mastered: ${mastered.size}`;
+
+      if (mastered.has(card.question)) {
+        flashcardEl.classList.add("mastered");
+      } else {
+        flashcardEl.classList.remove("mastered");
+      }
+    }
+
+    function flipCard() {
+      flipped = !flipped;
+      flashcardEl.classList.toggle("flipped", flipped);
+    }
+
+    function nextCard() {
+      if (currentDeck.length === 0) return;
+      currentIndex = (currentIndex + 1) % currentDeck.length;
+      resetFlip();
+      renderCard();
+    }
+
+    function prevCard() {
+      if (currentDeck.length === 0) return;
+      currentIndex = (currentIndex - 1 + currentDeck.length) % currentDeck.length;
+      resetFlip();
+      renderCard();
+    }
+
+    function resetFlip() {
+      flipped = false;
+      flashcardEl.classList.remove("flipped");
+    }
+
+    function shuffleDeck() {
+      for (let i = currentDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [currentDeck[i], currentDeck[j]] = [currentDeck[j], currentDeck[i]];
+      }
+      currentIndex = 0;
+      resetFlip();
+      renderCard();
+    }
+
+    function applyFilter() {
+      const selected = topicFilterEl.value;
+      currentDeck = selected === "All"
+        ? [...flashcards]
+        : flashcards.filter(card => card.topic === selected);
+
+      currentIndex = 0;
+      resetFlip();
+      renderCard();
+    }
+
+    function toggleMastered() {
+      if (currentDeck.length === 0) return;
+      const q = currentDeck[currentIndex].question;
+
+      if (mastered.has(q)) {
+        mastered.delete(q);
+      } else {
+        mastered.add(q);
+      }
+
+      renderCard();
+    }
+
+    function resetMastered() {
+      mastered.clear();
+      renderCard();
+    }
+
+    document.getElementById("flipBtn").addEventListener("click", flipCard);
+    document.getElementById("nextBtn").addEventListener("click", nextCard);
+    document.getElementById("prevBtn").addEventListener("click", prevCard);
+    document.getElementById("shuffleBtn").addEventListener("click", shuffleDeck);
+    document.getElementById("masterBtn").addEventListener("click", toggleMastered);
+    document.getElementById("resetMasteredBtn").addEventListener("click", resetMastered);
+    topicFilterEl.addEventListener("change", applyFilter);
+    flashcardEl.addEventListener("click", flipCard);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") nextCard();
+      if (e.key === "ArrowLeft") prevCard();
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        flipCard();
+      }
+      if (e.key.toLowerCase() === "m") toggleMastered();
+    });
+
+    renderCard();
+  </script>
+</body>
+</html>
